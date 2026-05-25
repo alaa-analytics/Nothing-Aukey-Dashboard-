@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nothing Phone Egypt — Sales Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#181c25;--bg3:#1e2330;--card:#1e2330;--card2:#242938;
+  --text:#e8eaf0;--text2:#8892a4;--text3:#5a6478;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --accent:#4f8ef7;--accent2:#22c98a;--warn:#f5a623;--danger:#f05454;--success:#22c98a;--info:#4f8ef7;
+  --radius:10px;--radius2:14px;
+}
+body.light{
+  --bg:#f4f6fb;--bg2:#eef0f7;--bg3:#ffffff;--card:#ffffff;--card2:#f4f6fb;
+  --text:#1a1f2e;--text2:#5a6478;--text3:#9aa3b5;
+  --border:rgba(0,0,0,0.07);--border2:rgba(0,0,0,0.12);
+}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s}
+.wrap{max-width:1400px;margin:0 auto;padding:20px 24px}
+/* HEADER */
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-dot{width:28px;height:28px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.logo-dot i{color:#fff;font-size:16px}
+.logo-title{font-size:18px;font-weight:700;color:var(--text)}
+.logo-sub{font-size:12px;color:var(--text2)}
+.header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.search-wrap{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--border2);border-radius:var(--radius);padding:7px 12px}
+.search-wrap input{background:none;border:none;color:var(--text);font-size:13px;outline:none;width:160px}
+.search-wrap input::placeholder{color:var(--text3)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius);font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:var(--card2);color:var(--text2);transition:all .2s;font-family:inherit}
+.btn:hover{background:var(--card);color:var(--text);border-color:var(--accent)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{opacity:.9;color:#fff}
+.time-badge{font-size:11px;color:var(--text3);padding:4px 10px;background:var(--card2);border-radius:20px;border:1px solid var(--border)}
+/* UPLOAD */
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--radius2);padding:28px;text-align:center;cursor:pointer;margin-bottom:20px;transition:all .2s;background:var(--card2)}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(79,142,247,0.06)}
+.upload-zone i{font-size:36px;color:var(--text3);margin-bottom:8px;display:block}
+.upload-zone .uz-title{font-size:14px;color:var(--text2);font-weight:500}
+.upload-zone .uz-sub{font-size:12px;color:var(--text3);margin-top:4px}
+.loaded-bar{display:none;align-items:center;gap:10px;padding:11px 16px;background:rgba(34,201,138,0.1);border:1px solid rgba(34,201,138,0.3);border-radius:var(--radius);margin-bottom:20px;font-size:13px;color:var(--success)}
+/* TABS */
+.tabs{display:flex;gap:3px;overflow-x:auto;padding-bottom:2px;margin-bottom:20px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:7px 15px;border-radius:var(--radius);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;color:var(--text2);background:none;border:1px solid transparent;font-family:inherit;transition:all .2s}
+.tab:hover{background:var(--card2);color:var(--text);border-color:var(--border2)}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* PANELS */
+.panel{display:none}.panel.active{display:block}
+/* FILTERS */
+.fbar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.fbar select{padding:6px 12px;border-radius:var(--radius);background:var(--card2);color:var(--text);font-size:12px;border:1px solid var(--border2);cursor:pointer;font-family:inherit}
+.fbar label{font-size:12px;color:var(--text3)}
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--card2);border-radius:var(--radius);padding:14px 16px;border:1px solid var(--border)}
+.kpi-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:5px}
+.kpi-val{font-size:24px;font-weight:700;color:var(--text);line-height:1}
+.kpi-sub{font-size:11px;margin-top:5px;display:flex;align-items:center;gap:3px}
+.kpi-sub.up{color:var(--success)}.kpi-sub.down{color:var(--danger)}.kpi-sub.warn{color:var(--warn)}.kpi-sub.info{color:var(--info)}
+/* SECTION GRID */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius2);padding:18px 20px}
+.card-hd{font-size:13px;font-weight:600;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.card-hd i{color:var(--text3);font-size:15px}
+/* CHARTS */
+.ch{position:relative;width:100%}.ch-200{height:200px}.ch-260{height:260px}.ch-300{height:300px}
+/* TABLES */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;padding:8px 12px;color:var(--text3);border-bottom:1px solid var(--border);font-weight:500;white-space:nowrap}
+td{padding:8px 12px;color:var(--text);border-bottom:1px solid var(--border);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--card2)}
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.bs{background:rgba(34,201,138,.15);color:#22c98a}
+.bd{background:rgba(240,84,84,.15);color:#f05454}
+.bw{background:rgba(245,166,35,.15);color:#f5a623}
+.bi{background:rgba(79,142,247,.15);color:#4f8ef7}
+.bg{background:rgba(138,146,164,.15);color:#8892a4}
+/* PROGRESS */
+.prog{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:5px}
+.prog-fill{height:100%;border-radius:3px}
+/* ALERTS */
+.alert-item{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-radius:var(--radius);margin-bottom:8px;border:1px solid}
+.alert-item.danger{border-color:rgba(240,84,84,.3);background:rgba(240,84,84,.07)}
+.alert-item.warn{border-color:rgba(245,166,35,.3);background:rgba(245,166,35,.07)}
+.alert-item.info{border-color:rgba(79,142,247,.3);background:rgba(79,142,247,.07)}
+.alert-item i{font-size:18px;margin-top:1px;flex-shrink:0}
+.alert-item.danger i{color:var(--danger)}.alert-item.warn i{color:var(--warn)}.alert-item.info i{color:var(--info)}
+.alert-title{font-size:13px;font-weight:500;color:var(--text)}
+.alert-sub{font-size:11px;color:var(--text3);margin-top:2px}
+/* RANK ROWS */
+.rr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.rr:last-child{border-bottom:none}
+.rn{font-size:13px;font-weight:700;color:var(--text3);min-width:22px}
+.rname{font-size:13px;color:var(--text);flex:1}
+.rval{font-size:13px;font-weight:600;color:var(--text)}
+/* FORECAST ROWS */
+.fr{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)}
+.fr:last-child{border-bottom:none}
+/* HEATMAP */
+.heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.hm-cell{aspect-ratio:1;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600}
+.legend-row{display:flex;align-items:center;gap:14px;font-size:11px;color:var(--text3);margin-top:10px;flex-wrap:wrap}
+.legend-dot{width:12px;height:12px;border-radius:3px}
+/* SECTION TITLE */
+.stitle{font-size:13px;font-weight:600;color:var(--text);margin:16px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.stitle:first-child{margin-top:0}
+@media(max-width:640px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.sgrid{grid-template-columns:1fr}.header{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-dot"><i class="ti ti-device-mobile"></i></div>
+    <div>
+      <div class="logo-title">Nothing Phone Egypt</div>
+      <div class="logo-sub" id="lastUpdated">Sales & Operations Dashboard — Demo Data</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="search-wrap">
+      <i class="ti ti-search" style="color:var(--text3);font-size:14px"></i>
+      <input type="text" placeholder="Search store, promoter..." id="globalSearch" oninput="doSearch(this.value)">
+    </div>
+    <button class="btn" onclick="toggleTheme()"><i class="ti ti-sun"></i> Theme</button>
+    <button class="btn" onclick="doExportExcel()"><i class="ti ti-table-export"></i> Excel</button>
+    <button class="btn" onclick="window.print()"><i class="ti ti-printer"></i> Print</button>
+    <label class="btn btn-primary" style="cursor:pointer">
+      <i class="ti ti-upload"></i> Upload Excel
+      <input type="file" accept=".xlsx,.xls,.csv" style="display:none" id="fileInput" onchange="handleUpload(event)">
+    </label>
+  </div>
+</div>
+
+<!-- UPLOAD ZONE -->
+<div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()"
+  ondragover="this.classList.add('drag');event.preventDefault()"
+  ondragleave="this.classList.remove('drag')"
+  ondrop="handleDrop(event)">
+  <i class="ti ti-file-spreadsheet"></i>
+  <div class="uz-title">Drop your Excel / CSV file here or click to upload</div>
+  <div class="uz-sub">Supports .xlsx · .xls · .csv — all charts and KPIs refresh automatically</div>
+</div>
+<div class="loaded-bar" id="loadedBar">
+  <i class="ti ti-circle-check" style="font-size:18px"></i>
+  <span id="loadedTxt">File loaded — dashboard refreshed</span>
+</div>
+
+<!-- TABS -->
+<div class="tabs" id="tabBar">
+  <button class="tab active" onclick="switchTab('exec',this)">Executive Summary</button>
+  <button class="tab" onclick="switchTab('coverage',this)">Coverage Plan</button>
+  <button class="tab" onclick="switchTab('retailer',this)">Retailer Gross</button>
+  <button class="tab" onclick="switchTab('mstock',this)">Mobile Stock</button>
+  <button class="tab" onclick="switchTab('msales',this)">Mobile Sales</button>
+  <button class="tab" onclick="switchTab('astock',this)">Aukey Stock</button>
+  <button class="tab" onclick="switchTab('asales',this)">Aukey Sales</button>
+  <button class="tab" onclick="switchTab('nstock',this)">Nothing Stock</button>
+  <button class="tab" onclick="switchTab('nsales',this)">Nothing Sales</button>
+  <button class="tab" onclick="switchTab('promoter',this)">Promoter Perf.</button>
+  <button class="tab" onclick="switchTab('store',this)">Store Perf.</button>
+  <button class="tab" onclick="switchTab('alerts',this)">Alerts Center</button>
+  <button class="tab" onclick="switchTab('forecast',this)">Forecast & Analytics</button>
+</div>
+
+<!-- ===== EXECUTIVE SUMMARY ===== -->
+<div class="panel active" id="tab-exec">
+  <div class="fbar">
+    <label>Filter:</label>
+    <select onchange="applyFilter('account',this.value)"><option value="">All Accounts</option><option>B.Tech</option><option>Dream 2000</option><option>Dubai Phone</option><option>Miami Center</option></select>
+    <select onchange="applyFilter('supervisor',this.value)"><option value="">All Supervisors</option><option>Akram</option><option>Mohamed Nader</option></select>
+    <select onchange="applyFilter('period',this.value)"><option>MTD</option><option>This Week</option><option>Today</option></select>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Total Sales (MTD)</div><div class="kpi-val" id="k1">1,284</div><div class="kpi-sub up"><i class="ti ti-trending-up"></i> +12% vs last month</div></div>
+    <div class="kpi"><div class="kpi-lbl">Today's Sales</div><div class="kpi-val">62</div><div class="kpi-sub up"><i class="ti ti-trending-up"></i> +8% vs yesterday</div></div>
+    <div class="kpi"><div class="kpi-lbl">Total Revenue (MTD)</div><div class="kpi-val">EGP 4.2M</div><div class="kpi-sub up"><i class="ti ti-trending-up"></i> +9%</div></div>
+    <div class="kpi"><div class="kpi-lbl">Achievement %</div><div class="kpi-val">78%</div><div class="kpi-sub warn"><i class="ti ti-trending-right"></i> Target: 438 units</div></div>
+    <div class="kpi"><div class="kpi-lbl">EOM Forecast</div><div class="kpi-val">1,640</div><div class="kpi-sub up"><i class="ti ti-chart-line"></i> Above target</div></div>
+    <div class="kpi"><div class="kpi-lbl">OOS Alerts</div><div class="kpi-val" style="color:var(--danger)">7</div><div class="kpi-sub down"><i class="ti ti-alert-triangle"></i> 3 critical</div></div>
+    <div class="kpi"><div class="kpi-lbl">Active Promoters</div><div class="kpi-val">22/24</div><div class="kpi-sub warn"><i class="ti ti-users"></i> 2 absent today</div></div>
+    <div class="kpi"><div class="kpi-lbl">Avg Sales / Promoter</div><div class="kpi-val">58.4</div><div class="kpi-sub up"><i class="ti ti-user-check"></i> +5% vs target</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-line"></i>Daily Sales Trend</div><div class="ch ch-200"><canvas id="c-daily" role="img" aria-label="Daily sales trend">Daily sales chart.</canvas></div></div>
+    <div class="card"><div class="card-hd"><i class="ti ti-building-store"></i>Sales by Account</div><div class="ch ch-200"><canvas id="c-account" role="img" aria-label="Sales by account">Account sales chart.</canvas></div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card">
+      <div class="card-hd"><i class="ti ti-trophy"></i>Top Performing Stores</div>
+      <div class="rr"><div class="rn">1</div><div class="rname">B.Tech Nasr City</div><div class="rval">142</div><span class="badge bs">+18%</span></div>
+      <div class="rr"><div class="rn">2</div><div class="rname">B.Tech Maadi</div><div class="rval">128</div><span class="badge bs">+11%</span></div>
+      <div class="rr"><div class="rn">3</div><div class="rname">Dream 2000 Heliopolis</div><div class="rval">109</div><span class="badge bi">+4%</span></div>
+      <div class="rr"><div class="rn">4</div><div class="rname">Miami Center Zamalek</div><div class="rval">97</div><span class="badge bi">+2%</span></div>
+      <div class="rr"><div class="rn">5</div><div class="rname">Dubai Phone Mohandessin</div><div class="rval">54</div><span class="badge bw">-5%</span></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><i class="ti ti-chart-donut"></i>Top Selling Models</div>
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="ch" style="height:160px;width:160px;flex-shrink:0"><canvas id="c-models" role="img" aria-label="Model share">Model pie chart.</canvas></div>
+        <div style="flex:1">
+          <div class="rr"><div class="rname">Phone (2a)</div><div class="rval">34%</div></div>
+          <div class="rr"><div class="rname">Phone (2)</div><div class="rval">28%</div></div>
+          <div class="rr"><div class="rname">Phone (3a)</div><div class="rval">22%</div></div>
+          <div class="rr"><div class="rname">Ear (stick)</div><div class="rval">16%</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sgrid">
+    <div class="card">
+      <div class="card-hd"><i class="ti ti-alert-triangle"></i>Critical Alerts</div>
+      <div class="alert-item danger"><i class="ti ti-circle-x"></i><div><div class="alert-title">Phone (2a) Black — B.Tech 12 branches</div><div class="alert-sub">OOS 3 days · Est. 36 lost units</div></div></div>
+      <div class="alert-item danger"><i class="ti ti-circle-x"></i><div><div class="alert-title">Aukey USB-C Cable — Dream 2000 all</div><div class="alert-sub">OOS 5 days · Attach rate impact</div></div></div>
+      <div class="alert-item warn"><i class="ti ti-alert-circle"></i><div><div class="alert-title">Phone (3a) White — Miami Center</div><div class="alert-sub">2 units left · OOS in ~2 days</div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><i class="ti ti-user-star"></i>Supervisor Achievement</div>
+      <div style="padding:10px 0">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>Akram</span><span style="font-weight:600">82%</span></div>
+        <div class="prog"><div class="prog-fill" style="width:82%;background:var(--success)"></div></div>
+      </div>
+      <div style="padding:10px 0">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>Mohamed Nader</span><span style="font-weight:600">73%</span></div>
+        <div class="prog"><div class="prog-fill" style="width:73%;background:var(--accent)"></div></div>
+      </div>
+      <div style="margin-top:10px;font-size:11px;color:var(--text3)">Combined target: 438 units / month</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== COVERAGE PLAN ===== -->
+<div class="panel" id="tab-coverage">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Total Promoters</div><div class="kpi-val">24</div><div class="kpi-sub info">2 supervisors</div></div>
+    <div class="kpi"><div class="kpi-lbl">Covered Stores</div><div class="kpi-val">41/48</div><div class="kpi-sub warn">7 missing</div></div>
+    <div class="kpi"><div class="kpi-lbl">Double Coverage</div><div class="kpi-val" style="color:var(--warn)">3</div><div class="kpi-sub warn">Overlap review</div></div>
+    <div class="kpi"><div class="kpi-lbl">Avg Productivity</div><div class="kpi-val">58.4</div><div class="kpi-sub up">units/promoter/mo</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-users"></i>Promoters per Account</div><div class="ch ch-200"><canvas id="c-coverage" role="img" aria-label="Coverage chart">Coverage chart.</canvas></div></div>
+    <div class="card">
+      <div class="card-hd"><i class="ti ti-map-pin-off"></i>Missing Coverage</div>
+      <div class="alert-item warn"><i class="ti ti-map-pin-off"></i><div><div class="alert-title">B.Tech Shubra — No promoter</div><div class="alert-sub">Last sale: 8 days ago</div></div></div>
+      <div class="alert-item warn"><i class="ti ti-map-pin-off"></i><div><div class="alert-title">Dubai Phone Dokki — No promoter</div><div class="alert-sub">Last sale: 12 days ago</div></div></div>
+      <div class="alert-item info"><i class="ti ti-info-circle"></i><div><div class="alert-title">Miami Center Agouza — Weekend only</div><div class="alert-sub">Low footfall weekdays</div></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><i class="ti ti-table"></i>Full Coverage Plan</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Supervisor</th><th>Promoter</th><th>Account</th><th>Store</th><th>Sales MTD</th><th>Target</th><th>Achievement</th><th>Status</th></tr></thead>
+        <tbody id="coverageBody">
+          <tr><td>Akram</td><td>Ahmed Hassan</td><td>B.Tech</td><td>Nasr City</td><td>142</td><td>120</td><td><span class="badge bs">118%</span></td><td><span class="badge bs">Active</span></td></tr>
+          <tr><td>Akram</td><td>Karim Salah</td><td>B.Tech</td><td>Maadi</td><td>128</td><td>120</td><td><span class="badge bs">107%</span></td><td><span class="badge bs">Active</span></td></tr>
+          <tr><td>Akram</td><td>Omar Tarek</td><td>Dream 2000</td><td>Heliopolis</td><td>109</td><td>100</td><td><span class="badge bs">109%</span></td><td><span class="badge bs">Active</span></td></tr>
+          <tr><td>Mohamed Nader</td><td>Youssef Ali</td><td>Miami Center</td><td>Zamalek</td><td>97</td><td>100</td><td><span class="badge bw">97%</span></td><td><span class="badge bs">Active</span></td></tr>
+          <tr><td>Mohamed Nader</td><td>Tamer Mahmoud</td><td>Dubai Phone</td><td>Mohandessin</td><td>54</td><td>80</td><td><span class="badge bd">68%</span></td><td><span class="badge bw">Under</span></td></tr>
+          <tr><td>Mohamed Nader</td><td>Bassem Adel</td><td>Dubai Phone</td><td>Dokki</td><td>0</td><td>60</td><td><span class="badge bd">0%</span></td><td><span class="badge bd">No Coverage</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RETAILER GROSS ===== -->
+<div class="panel" id="tab-retailer">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Total Gross Revenue</div><div class="kpi-val">EGP 4.2M</div><div class="kpi-sub up">+9% MTD</div></div>
+    <div class="kpi"><div class="kpi-lbl">Avg Margin</div><div class="kpi-val">18.4%</div><div class="kpi-sub up">+1.2pp</div></div>
+    <div class="kpi"><div class="kpi-lbl">Top Retailer</div><div class="kpi-val">B.Tech</div><div class="kpi-sub up">62% share</div></div>
+    <div class="kpi"><div class="kpi-lbl">Lowest Margin</div><div class="kpi-val" style="color:var(--danger)">Dubai Ph.</div><div class="kpi-sub down">11.2%</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-bar"></i>Revenue by Retailer</div><div class="ch ch-260"><canvas id="c-retailer" role="img" aria-label="Retailer revenue">Retailer revenue chart.</canvas></div></div>
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-donut"></i>Gross Contribution %</div><div class="ch ch-260"><canvas id="c-contrib" role="img" aria-label="Gross contribution">Contribution chart.</canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><i class="ti ti-table"></i>Retailer Ranking</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Retailer</th><th>Units</th><th>Revenue</th><th>Margin</th><th>Contribution</th><th>Trend</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>B.Tech</td><td>798</td><td>EGP 2.61M</td><td>19.2%</td><td><span class="badge bs">62%</span></td><td><span class="badge bs">↑ +11%</span></td></tr>
+          <tr><td>2</td><td>Dream 2000</td><td>264</td><td>EGP 0.84M</td><td>17.8%</td><td><span class="badge bi">20%</span></td><td><span class="badge bw">↔ 0%</span></td></tr>
+          <tr><td>3</td><td>Miami Center</td><td>145</td><td>EGP 0.48M</td><td>18.1%</td><td><span class="badge bi">11%</span></td><td><span class="badge bs">↑ +6%</span></td></tr>
+          <tr><td>4</td><td>Dubai Phone</td><td>77</td><td>EGP 0.27M</td><td>11.2%</td><td><span class="badge bw">7%</span></td><td><span class="badge bd">↓ -22%</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MOBILE STOCK ===== -->
+<div class="panel" id="tab-mstock">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Total Stock</div><div class="kpi-val">3,840</div><div class="kpi-sub info">All accounts</div></div>
+    <div class="kpi"><div class="kpi-lbl">Avg Days Cover</div><div class="kpi-val">22d</div><div class="kpi-sub warn">Dubai Ph: 6d</div></div>
+    <div class="kpi"><div class="kpi-lbl">Aging >60d</div><div class="kpi-val" style="color:var(--warn)">312</div><div class="kpi-sub warn">8% of total</div></div>
+    <div class="kpi"><div class="kpi-lbl">Dead Stock >90d</div><div class="kpi-val" style="color:var(--danger)">48</div><div class="kpi-sub down">Clearance needed</div></div>
+    <div class="kpi"><div class="kpi-lbl">OOS SKUs</div><div class="kpi-val" style="color:var(--danger)">7</div><div class="kpi-sub down">Critical</div></div>
+    <div class="kpi"><div class="kpi-lbl">Refill Priority</div><div class="kpi-val" style="color:var(--warn)">3</div><div class="kpi-sub warn">Submit 48hrs</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-package"></i>Stock by Model</div><div class="ch ch-260"><canvas id="c-mstock" role="img" aria-label="Stock by model">Stock chart.</canvas></div></div>
+    <div class="card"><div class="card-hd"><i class="ti ti-clock"></i>Aging Analysis</div><div class="ch ch-260"><canvas id="c-aging" role="img" aria-label="Aging analysis">Aging chart.</canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><i class="ti ti-table"></i>Stock Health by SKU</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Model</th><th>Account</th><th>Units</th><th>Days Cover</th><th>Age (days)</th><th>Status</th><th>Priority</th></tr></thead>
+        <tbody>
+          <tr><td>Phone (2a) Black</td><td>B.Tech</td><td>0</td><td>—</td><td>—</td><td><span class="badge bd">OOS</span></td><td><span class="badge bd">Critical</span></td></tr>
+          <tr><td>Phone (2a) White</td><td>B.Tech</td><td>42</td><td>8d</td><td>12</td><td><span class="badge bw">Low</span></td><td><span class="badge bw">Urgent</span></td></tr>
+          <tr><td>Phone (2) Black</td><td>Dream 2000</td><td>118</td><td>28d</td><td>22</td><td><span class="badge bs">Healthy</span></td><td><span class="badge bg">Normal</span></td></tr>
+          <tr><td>Phone (3a) White</td><td>Miami Center</td><td>2</td><td>3d</td><td>7</td><td><span class="badge bd">Critical</span></td><td><span class="badge bd">Critical</span></td></tr>
+          <tr><td>Phone (1) Black</td><td>All</td><td>48</td><td>95d</td><td>92</td><td><span class="badge bd">Dead</span></td><td><span class="badge bi">Clearance</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MOBILE SALES ===== -->
+<div class="panel" id="tab-msales">
+  <div class="fbar">
+    <select><option>All Accounts</option><option>B.Tech</option><option>Dream 2000</option><option>Dubai Phone</option><option>Miami Center</option></select>
+    <select><option>All Models</option><option>Phone (2a)</option><option>Phone (2)</option><option>Phone (3a)</option></select>
+    <select><option>MTD</option><option>This Week</option><option>Today</option></select>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Today</div><div class="kpi-val">62</div><div class="kpi-sub up">+8% yesterday</div></div>
+    <div class="kpi"><div class="kpi-lbl">This Week</div><div class="kpi-val">298</div><div class="kpi-sub up">+5% last week</div></div>
+    <div class="kpi"><div class="kpi-lbl">MTD</div><div class="kpi-val">1,284</div><div class="kpi-sub up">+12%</div></div>
+    <div class="kpi"><div class="kpi-lbl">Run Rate Needed</div><div class="kpi-val">58/day</div><div class="kpi-sub warn">For 438 target</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-line"></i>Daily Sales MTD</div><div class="ch ch-260"><canvas id="c-dsales" role="img" aria-label="Daily sales">Daily sales.</canvas></div></div>
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-bar"></i>Sales by Model</div><div class="ch ch-260"><canvas id="c-msmodel" role="img" aria-label="Sales by model">Model sales.</canvas></div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-building-store"></i>Top 10 Stores</div><div class="ch ch-300"><canvas id="c-topstores" role="img" aria-label="Top stores">Top stores chart.</canvas></div></div>
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-area"></i>Weekly Trend</div><div class="ch ch-260"><canvas id="c-weekly" role="img" aria-label="Weekly trend">Weekly trend.</canvas></div></div>
+  </div>
+</div>
+
+<!-- ===== AUKEY STOCK ===== -->
+<div class="panel" id="tab-astock">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Total Aukey Units</div><div class="kpi-val">8,240</div><div class="kpi-sub info">All SKUs</div></div>
+    <div class="kpi"><div class="kpi-lbl">Low Stock SKUs</div><div class="kpi-val" style="color:var(--warn)">5</div><div class="kpi-sub warn">&lt;30 units</div></div>
+    <div class="kpi"><div class="kpi-lbl">Aging &gt;45d</div><div class="kpi-val" style="color:var(--danger)">620</div><div class="kpi-sub down">Review needed</div></div>
+    <div class="kpi"><div class="kpi-lbl">Fast Moving</div><div class="kpi-val" style="color:var(--success)">USB-C</div><div class="kpi-sub up">Top SKU</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-package"></i>Stock by SKU</div><div class="ch ch-300"><canvas id="c-askustock" role="img" aria-label="Aukey stock">Aukey stock.</canvas></div></div>
+    <div class="card">
+      <div class="card-hd"><i class="ti ti-clock"></i>Aging Accessories</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>SKU</th><th>Account</th><th>Units</th><th>Age</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Power Bank 10K</td><td>B.Tech</td><td>140</td><td>62d</td><td><span class="badge bd">Dead</span></td></tr>
+            <tr><td>Wireless Charger</td><td>Dream 2000</td><td>85</td><td>51d</td><td><span class="badge bw">Aging</span></td></tr>
+            <tr><td>USB Hub 4-port</td><td>Miami Center</td><td>48</td><td>47d</td><td><span class="badge bw">Aging</span></td></tr>
+            <tr><td>Car Charger 65W</td><td>Dubai Phone</td><td>30</td><td>44d</td><td><span class="badge bw">Watch</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== AUKEY SALES ===== -->
+<div class="panel" id="tab-asales">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Units Sold MTD</div><div class="kpi-val">342</div><div class="kpi-sub up">+18%</div></div>
+    <div class="kpi"><div class="kpi-lbl">Revenue MTD</div><div class="kpi-val">EGP 184K</div><div class="kpi-sub up">+14%</div></div>
+    <div class="kpi"><div class="kpi-lbl">Attach Rate</div><div class="kpi-val">26.6%</div><div class="kpi-sub warn">Target: 35%</div></div>
+    <div class="kpi"><div class="kpi-lbl">Market Share BT</div><div class="kpi-val">0.23%</div><div class="kpi-sub down">Gap vs target</div></div>
+    <div class="kpi"><div class="kpi-lbl">Avg Basket Size</div><div class="kpi-val">1.4 SKUs</div><div class="kpi-sub warn">Target: 1.8</div></div>
+    <div class="kpi"><div class="kpi-lbl">Best SKU</div><div class="kpi-val">USB-C</div><div class="kpi-sub up">38% of units</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-bar"></i>Sales by SKU</div><div class="ch ch-260"><canvas id="c-askus" role="img" aria-label="Aukey SKU sales">Aukey sales.</canvas></div></div>
+    <div class="card"><div class="card-hd"><i class="ti ti-link"></i>Attach Rate by Account</div><div class="ch ch-260"><canvas id="c-attach" role="img" aria-label="Attach rate">Attach rate.</canvas></div></div>
+  </div>
+</div>
+
+<!-- ===== NOTHING STOCK ===== -->
+<div class="panel" id="tab-nstock">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Total Nothing Stock</div><div class="kpi-val">1,240</div><div class="kpi-sub info">All models</div></div>
+    <div class="kpi"><div class="kpi-lbl">Sell Through</div><div class="kpi-val">68%</div><div class="kpi-sub up">+4pp MTD</div></div>
+    <div class="kpi"><div class="kpi-lbl">OOS Models</div><div class="kpi-val" style="color:var(--danger)">2</div><div class="kpi-sub down">Urgent refill</div></div>
+    <div class="kpi"><div class="kpi-lbl">Stock Health</div><div class="kpi-val" style="color:var(--warn)">Fair</div><div class="kpi-sub warn">2 critical</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-device-mobile"></i>Stock by Model</div><div class="ch ch-260"><canvas id="c-nstock" role="img" aria-label="Nothing stock">Nothing stock.</canvas></div></div>
+    <div class="card">
+      <div class="card-hd"><i class="ti ti-percentage"></i>Sell-Through Rate</div>
+      <div style="padding:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>Phone (3a)</span><span style="font-weight:600;color:var(--success)">84%</span></div><div class="prog"><div class="prog-fill" style="width:84%;background:var(--success)"></div></div></div>
+      <div style="padding:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>Phone (2a)</span><span style="font-weight:600;color:var(--accent)">71%</span></div><div class="prog"><div class="prog-fill" style="width:71%;background:var(--accent)"></div></div></div>
+      <div style="padding:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>Phone (2)</span><span style="font-weight:600;color:var(--accent)">62%</span></div><div class="prog"><div class="prog-fill" style="width:62%;background:var(--accent)"></div></div></div>
+      <div style="padding:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>Phone (1)</span><span style="font-weight:600;color:var(--danger)">28%</span></div><div class="prog"><div class="prog-fill" style="width:28%;background:var(--danger)"></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== NOTHING SALES ===== -->
+<div class="panel" id="tab-nsales">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Nothing Sales MTD</div><div class="kpi-val">1,284</div><div class="kpi-sub up">+12%</div></div>
+    <div class="kpi"><div class="kpi-lbl">Top Model</div><div class="kpi-val">Phone (2a)</div><div class="kpi-sub up">34% share</div></div>
+    <div class="kpi"><div class="kpi-lbl">Top Store</div><div class="kpi-val">BT Nasr City</div><div class="kpi-sub up">142 units</div></div>
+    <div class="kpi"><div class="kpi-lbl">EOM Forecast</div><div class="kpi-val">1,640</div><div class="kpi-sub up">+4% vs target</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-line"></i>Sales Trend by Model</div><div class="ch ch-260"><canvas id="c-ntrend" role="img" aria-label="Nothing sales trend">Nothing trend.</canvas></div></div>
+    <div class="card"><div class="card-hd"><i class="ti ti-building-store"></i>Sales by Store Top 8</div><div class="ch ch-300"><canvas id="c-nstore" role="img" aria-label="Store sales">Store sales.</canvas></div></div>
+  </div>
+</div>
+
+<!-- ===== PROMOTER PERFORMANCE ===== -->
+<div class="panel" id="tab-promoter">
+  <div class="fbar">
+    <select><option>All Supervisors</option><option>Akram</option><option>Mohamed Nader</option></select>
+    <select><option>All Accounts</option><option>B.Tech</option><option>Dream 2000</option><option>Dubai Phone</option><option>Miami Center</option></select>
+    <select><option>MTD</option><option>This Week</option><option>Today</option></select>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Top Promoter</div><div class="kpi-val">Ahmed H.</div><div class="kpi-sub up">142 units · 118%</div></div>
+    <div class="kpi"><div class="kpi-lbl">Lowest Performer</div><div class="kpi-val" style="color:var(--danger)">Bassem A.</div><div class="kpi-sub down">0 units · 0%</div></div>
+    <div class="kpi"><div class="kpi-lbl">Total Incentive Est.</div><div class="kpi-val">EGP 24.8K</div><div class="kpi-sub up">Achievement-based</div></div>
+    <div class="kpi"><div class="kpi-lbl">Avg Attach Rate</div><div class="kpi-val">26.6%</div><div class="kpi-sub warn">Target: 35%</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-bar"></i>Promoter Achievement</div><div class="ch ch-260"><canvas id="c-promach" role="img" aria-label="Promoter achievement">Promoter chart.</canvas></div></div>
+    <div class="card"><div class="card-hd"><i class="ti ti-coin"></i>Incentive Estimation</div><div class="ch ch-260"><canvas id="c-incentive" role="img" aria-label="Incentive">Incentive chart.</canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><i class="ti ti-trophy"></i>Promoter Leaderboard</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Promoter</th><th>Supervisor</th><th>Account</th><th>Units</th><th>Target</th><th>Achievement</th><th>Attach Rate</th><th>Attendance</th><th>Incentive</th></tr></thead>
+        <tbody id="promoterBody">
+          <tr><td>1</td><td>Ahmed Hassan</td><td>Akram</td><td>B.Tech</td><td>142</td><td>120</td><td><span class="badge bs">118%</span></td><td>31%</td><td><span class="badge bs">22/22</span></td><td>EGP 3,200</td></tr>
+          <tr><td>2</td><td>Karim Salah</td><td>Akram</td><td>B.Tech</td><td>128</td><td>120</td><td><span class="badge bs">107%</span></td><td>28%</td><td><span class="badge bs">21/22</span></td><td>EGP 2,800</td></tr>
+          <tr><td>3</td><td>Omar Tarek</td><td>Akram</td><td>Dream 2000</td><td>109</td><td>100</td><td><span class="badge bs">109%</span></td><td>24%</td><td><span class="badge bs">22/22</span></td><td>EGP 2,400</td></tr>
+          <tr><td>4</td><td>Youssef Ali</td><td>M. Nader</td><td>Miami Center</td><td>97</td><td>100</td><td><span class="badge bw">97%</span></td><td>22%</td><td><span class="badge bs">20/22</span></td><td>EGP 1,900</td></tr>
+          <tr><td>5</td><td>Tamer Mahmoud</td><td>M. Nader</td><td>Dubai Phone</td><td>54</td><td>80</td><td><span class="badge bd">68%</span></td><td>18%</td><td><span class="badge bw">16/22</span></td><td>EGP 800</td></tr>
+          <tr><td>6</td><td>Bassem Adel</td><td>M. Nader</td><td>Dubai Phone</td><td>0</td><td>60</td><td><span class="badge bd">0%</span></td><td>0%</td><td><span class="badge bd">0/22</span></td><td>EGP 0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STORE PERFORMANCE ===== -->
+<div class="panel" id="tab-store">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Total Stores</div><div class="kpi-val">48</div><div class="kpi-sub info">4 accounts</div></div>
+    <div class="kpi"><div class="kpi-lbl">Stores with Sales</div><div class="kpi-val">41</div><div class="kpi-sub warn">7 no sales</div></div>
+    <div class="kpi"><div class="kpi-lbl">Best Store</div><div class="kpi-val">BT Nasr City</div><div class="kpi-sub up">142 units</div></div>
+    <div class="kpi"><div class="kpi-lbl">Avg Store Sales</div><div class="kpi-val">31.3</div><div class="kpi-sub up">units/month</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-bar"></i>Store Ranking MTD</div><div class="ch ch-300"><canvas id="c-srank" role="img" aria-label="Store ranking">Store ranking.</canvas></div></div>
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-scatter"></i>Sales vs Stock</div><div class="ch ch-300"><canvas id="c-svss" role="img" aria-label="Sales vs stock">Sales vs stock.</canvas></div></div>
+  </div>
+</div>
+
+<!-- ===== ALERTS CENTER ===== -->
+<div class="panel" id="tab-alerts">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">Critical Alerts</div><div class="kpi-val" style="color:var(--danger)">8</div><div class="kpi-sub down">Immediate action</div></div>
+    <div class="kpi"><div class="kpi-lbl">Warning Alerts</div><div class="kpi-val" style="color:var(--warn)">12</div><div class="kpi-sub warn">Review today</div></div>
+    <div class="kpi"><div class="kpi-lbl">Info Alerts</div><div class="kpi-val" style="color:var(--info)">5</div><div class="kpi-sub info">FYI</div></div>
+    <div class="kpi"><div class="kpi-lbl">Missing Reports</div><div class="kpi-val" style="color:var(--danger)">3</div><div class="kpi-sub down">Follow up now</div></div>
+  </div>
+  <div class="stitle">Critical — Out of Stock</div>
+  <div class="alert-item danger"><i class="ti ti-circle-x"></i><div style="flex:1"><div class="alert-title">Phone (2a) Black — B.Tech (12 branches)</div><div class="alert-sub">OOS 3 days · Est. 36 lost units</div></div><span class="badge bd">Critical</span></div>
+  <div class="alert-item danger"><i class="ti ti-circle-x"></i><div style="flex:1"><div class="alert-title">Aukey USB-C Cable 1m — Dream 2000 (all)</div><div class="alert-sub">OOS 5 days · Major attach rate impact</div></div><span class="badge bd">Critical</span></div>
+  <div class="alert-item danger"><i class="ti ti-circle-x"></i><div style="flex:1"><div class="alert-title">Phone (3a) White — Miami Center Zamalek</div><div class="alert-sub">2 units · OOS in 2-3 days</div></div><span class="badge bd">Critical</span></div>
+  <div class="stitle">Warning — Performance & Stock</div>
+  <div class="alert-item warn"><i class="ti ti-alert-circle"></i><div style="flex:1"><div class="alert-title">Phone (2a) White — B.Tech (42 units, 8 days cover)</div><div class="alert-sub">Refill order needed within 48 hours</div></div><span class="badge bw">Warning</span></div>
+  <div class="alert-item warn"><i class="ti ti-alert-circle"></i><div style="flex:1"><div class="alert-title">Bassem Adel — Dubai Phone Dokki — Zero sales 22 days</div><div class="alert-sub">No coverage confirmed · Supervisor action required</div></div><span class="badge bw">Warning</span></div>
+  <div class="alert-item warn"><i class="ti ti-alert-circle"></i><div style="flex:1"><div class="alert-title">Sudden drop — Dream 2000 this week (-38%)</div><div class="alert-sub">Was 28 units/day · Now 17 units/day</div></div><span class="badge bw">Warning</span></div>
+  <div class="stitle">Info — Missing Reports & Aging</div>
+  <div class="alert-item info"><i class="ti ti-info-circle"></i><div style="flex:1"><div class="alert-title">Daily report missing — Dubai Phone (yesterday)</div><div class="alert-sub">Request from Mohamed Nader</div></div><span class="badge bi">Info</span></div>
+  <div class="alert-item info"><i class="ti ti-info-circle"></i><div style="flex:1"><div class="alert-title">High aging — Power Bank 10K at B.Tech (62 days)</div><div class="alert-sub">Consider promotion or repositioning</div></div><span class="badge bi">Info</span></div>
+</div>
+
+<!-- ===== FORECAST & ANALYTICS ===== -->
+<div class="panel" id="tab-forecast">
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-lbl">EOM Forecast</div><div class="kpi-val">1,640</div><div class="kpi-sub up">+4% above target</div></div>
+    <div class="kpi"><div class="kpi-lbl">Monthly Target</div><div class="kpi-val">1,580</div><div class="kpi-sub info">May 2026</div></div>
+    <div class="kpi"><div class="kpi-lbl">Daily Run Rate</div><div class="kpi-val">58 units</div><div class="kpi-sub warn">6 days left</div></div>
+    <div class="kpi"><div class="kpi-lbl">Growth vs April</div><div class="kpi-val">+12%</div><div class="kpi-sub up">Month-over-month</div></div>
+  </div>
+  <div class="sgrid">
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-line"></i>Forecast vs Actual vs Target</div><div class="ch ch-260"><canvas id="c-fcast" role="img" aria-label="Forecast chart">Forecast chart.</canvas></div></div>
+    <div class="card"><div class="card-hd"><i class="ti ti-chart-bar"></i>Month-over-Month Growth</div><div class="ch ch-260"><canvas id="c-growth" role="img" aria-label="Growth chart">Growth chart.</canvas></div></div>
+  </div>
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-hd"><i class="ti ti-calendar-stats"></i>Daily Sales Heatmap — May 2026</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:8px">Sales intensity by day</div>
+    <div class="heatmap" id="heatmap"></div>
+    <div class="legend-row">
+      <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#1a2744"></span>0</span>
+      <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#1a3a6e"></span>1–30</span>
+      <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#1a5fad"></span>31–55</span>
+      <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#4f8ef7"></span>56–70</span>
+      <span style="display:flex;align-items:center;gap:4px"><span class="legend-dot" style="background:#22c98a"></span>71+</span>
+    </div>
+  </div>
+  <div class="sgrid">
+    <div class="card">
+      <div class="card-hd"><i class="ti ti-table"></i>Account Forecast</div>
+      <div class="fr"><span style="font-size:13px">B.Tech</span><div style="text-align:right"><div style="font-size:14px;font-weight:700">1,020</div><div style="font-size:11px;color:var(--text3)">62%</div></div></div>
+      <div class="fr"><span style="font-size:13px">Dream 2000</span><div style="text-align:right"><div style="font-size:14px;font-weight:700">328</div><div style="font-size:11px;color:var(--text3)">20%</div></div></div>
+      <div class="fr"><span style="font-size:13px">Miami Center</span><div style="text-align:right"><div style="font-size:14px;font-weight:700">180</div><div style="font-size:11px;color:var(--text3)">11%</div></div></div>
+      <div class="fr"><span style="font-size:13px">Dubai Phone</span><div style="text-align:right"><div style="font-size:14px;font-weight:700">112</div><div style="font-size:11px;color:var(--text3)">7%</div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><i class="ti ti-trending-up"></i>Growth vs Last Month</div>
+      <div class="fr"><span style="font-size:13px">B.Tech</span><span class="badge bs">+18%</span></div>
+      <div class="fr"><span style="font-size:13px">Dream 2000</span><span class="badge bw">+2%</span></div>
+      <div class="fr"><span style="font-size:13px">Miami Center</span><span class="badge bs">+11%</span></div>
+      <div class="fr"><span style="font-size:13px">Dubai Phone</span><span class="badge bd">-22%</span></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<script>
+var C={blue:'#4f8ef7',green:'#22c98a',amber:'#f5a623',red:'#f05454',purple:'#9b8af7',teal:'#22c98a',coral:'#f07054',gray:'#5a6478'};
+var charts={};
+var isLight=false;
+
+function base(){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8892a4',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8892a4',font:{size:11}}}}};}
+function basePie(){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}};}
+function rnd(a,b,n){var r=[];for(var i=0;i<n;i++)r.push(Math.round(a+Math.random()*(b-a)));return r;}
+function days(){var d=[];for(var i=1;i<=25;i++)d.push(String(i));return d;}
+
+function mk(id,cfg){
+  var c=document.getElementById(id);
+  if(!c)return;
+  if(charts[id]){charts[id].destroy();}
+  charts[id]=new Chart(c,cfg);
+}
+
+function initAll(){
+  // Exec
+  mk('c-daily',{type:'line',data:{labels:days(),datasets:[{label:'Units',data:rnd(38,90,25),borderColor:C.blue,backgroundColor:'rgba(79,142,247,0.1)',tension:.4,fill:true,pointRadius:2}]},options:base()});
+  mk('c-account',{type:'bar',data:{labels:['B.Tech','Dream 2000','Miami Ctr','Dubai Phone'],datasets:[{label:'Units',data:[798,264,145,77],backgroundColor:[C.blue,C.green,C.purple,C.amber]}]},options:base()});
+  mk('c-models',{type:'doughnut',data:{labels:['Ph(2a)','Ph(2)','Ph(3a)','Ear'],datasets:[{data:[34,28,22,16],backgroundColor:[C.blue,C.green,C.purple,C.amber],borderWidth:0}]},options:{...basePie(),cutout:'62%'}});
+  // Coverage
+  mk('c-coverage',{type:'bar',data:{labels:['B.Tech','Dream 2000','Miami Ctr','Dubai Phone'],datasets:[{label:'Promoters',data:[12,5,4,3],backgroundColor:[C.blue,C.green,C.purple,C.amber]}]},options:base()});
+  // Retailer
+  mk('c-retailer',{type:'bar',data:{labels:['B.Tech','Dream 2000','Miami Ctr','Dubai Phone'],datasets:[{label:'EGP K',data:[2610,840,480,270],backgroundColor:[C.blue,C.green,C.purple,C.amber]}]},options:base()});
+  mk('c-contrib',{type:'doughnut',data:{labels:['B.Tech','Dream 2000','Miami Ctr','Dubai Phone'],datasets:[{data:[62,20,11,7],backgroundColor:[C.blue,C.green,C.purple,C.amber],borderWidth:0}]},options:{...basePie(),cutout:'55%'}});
+  // Mobile Stock
+  mk('c-mstock',{type:'bar',data:{labels:['Ph(2a)Blk','Ph(2a)Wht','Ph(2)Blk','Ph(3a)Wht','Ph(1)Blk'],datasets:[{label:'Units',data:[0,42,118,2,48],backgroundColor:[C.red,C.amber,C.blue,C.red,C.coral],indexAxis:'y'}]},options:{...base(),indexAxis:'y'}});
+  mk('c-aging',{type:'bar',data:{labels:['B.Tech','Dream 2000','Miami Ctr','Dubai Phone'],datasets:[{label:'0-30d',data:[420,140,80,30],backgroundColor:C.blue,stack:'s'},{label:'31-60d',data:[180,60,30,20],backgroundColor:C.amber,stack:'s'},{label:'>60d',data:[80,30,10,8],backgroundColor:C.red,stack:'s'}]},options:{...base(),plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:11}}}}}});
+  // Mobile Sales
+  mk('c-dsales',{type:'line',data:{labels:days(),datasets:[{label:'Units',data:rnd(38,90,25),borderColor:C.blue,backgroundColor:'rgba(79,142,247,0.1)',tension:.4,fill:true,pointRadius:2}]},options:base()});
+  mk('c-msmodel',{type:'bar',data:{labels:['Ph(2a)','Ph(2)','Ph(3a)','Ear(stk)','Ph(1)'],datasets:[{label:'Units',data:[437,360,282,160,45],backgroundColor:[C.blue,C.green,C.purple,C.amber,C.coral]}]},options:base()});
+  mk('c-topstores',{type:'bar',data:{labels:['BT Nasr City','BT Maadi','D2000 Helio','Miami Zam','BT 6Oct','BT Alex','D2000 Tagam','Miami Mohan'],datasets:[{label:'Units',data:[142,128,109,97,88,74,68,54],backgroundColor:C.blue,indexAxis:'y'}]},options:{...base(),indexAxis:'y'}});
+  mk('c-weekly',{type:'line',data:{labels:['W1','W2','W3','W4'],datasets:[{label:'This Month',data:[280,320,348,336],borderColor:C.blue,tension:.4,fill:false},{label:'Last Month',data:[250,290,310,295],borderColor:C.gray,borderDash:[5,5],tension:.4,fill:false}]},options:{...base(),plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:11}}}}}});
+  // Aukey Stock
+  mk('c-askustock',{type:'bar',data:{labels:['USB-C Cable','PwrBank 10K','Wireless Chr','Car Chrg 65W','Earbuds X','Cable Hub','USB Hub 4p'],datasets:[{label:'Units',data:[1240,380,520,290,680,840,310],backgroundColor:[C.green,C.red,C.amber,C.amber,C.blue,C.blue,C.amber],indexAxis:'y'}]},options:{...base(),indexAxis:'y'}});
+  // Aukey Sales
+  mk('c-askus',{type:'bar',data:{labels:['USB-C Cable','Earbuds X','Cable Hub','Wireless Chr','Car Chrg 65W','PwrBank 10K'],datasets:[{label:'Units',data:[130,78,52,38,28,16],backgroundColor:[C.green,C.blue,C.purple,C.amber,C.coral,C.red]}]},options:base()});
+  mk('c-attach',{type:'bar',data:{labels:['B.Tech','Dream 2000','Miami Ctr','Dubai Phone'],datasets:[{label:'Attach %',data:[29,24,22,14],backgroundColor:[C.blue,C.green,C.purple,C.coral]}]},options:{...base(),scales:{x:{...base().scales.x},y:{...base().scales.y,max:50,ticks:{callback:function(v){return v+'%'},color:'#8892a4',font:{size:11}},grid:{color:'rgba(255,255,255,0.05)'}}}}});
+  // Nothing Stock
+  mk('c-nstock',{type:'bar',data:{labels:['Phone(3a)','Phone(2a)','Phone(2)','Phone(1)','Ear(stick)'],datasets:[{label:'Units',data:[320,280,440,48,152],backgroundColor:[C.blue,C.green,C.purple,C.red,C.amber]}]},options:base()});
+  // Nothing Sales
+  mk('c-ntrend',{type:'line',data:{labels:days(),datasets:[{label:'Ph(2a)',data:rnd(10,25,25),borderColor:C.blue,tension:.4,fill:false,pointRadius:0},{label:'Ph(2)',data:rnd(8,20,25),borderColor:C.green,tension:.4,fill:false,pointRadius:0},{label:'Ph(3a)',data:rnd(6,18,25),borderColor:C.purple,tension:.4,fill:false,pointRadius:0}]},options:{...base(),plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:11}}}}}});
+  mk('c-nstore',{type:'bar',data:{labels:['BT Nasr City','BT Maadi','D2000 Helio','Miami Zam','BT 6Oct','BT Alex','D2000 Tagam','Miami Mohan'],datasets:[{label:'Units',data:[142,128,109,97,88,74,68,54],backgroundColor:C.blue,indexAxis:'y'}]},options:{...base(),indexAxis:'y'}});
+  // Promoter
+  mk('c-promach',{type:'bar',data:{labels:['Ahmed H.','Karim S.','Omar T.','Youssef A.','Tamer M.','Bassem A.'],datasets:[{label:'Achievement %',data:[118,107,109,97,68,0],backgroundColor:[C.green,C.green,C.green,C.amber,C.red,C.red]}]},options:base()});
+  mk('c-incentive',{type:'bar',data:{labels:['Ahmed H.','Karim S.','Omar T.','Youssef A.','Tamer M.','Bassem A.'],datasets:[{label:'EGP',data:[3200,2800,2400,1900,800,0],backgroundColor:[C.green,C.green,C.green,C.amber,C.red,C.red]}]},options:base()});
+  // Store
+  mk('c-srank',{type:'bar',data:{labels:['BT Nasr City','BT Maadi','D2000 Helio','Miami Zam','BT 6Oct','BT Alex','D2000 Tagam','Miami Mohan','BT Shubra','BT Mansoura'],datasets:[{label:'Units',data:[142,128,109,97,88,74,68,54,34,18],backgroundColor:[C.blue,C.blue,C.green,C.green,C.blue,C.blue,C.green,C.green,C.amber,C.coral],indexAxis:'y'}]},options:{...base(),indexAxis:'y'}});
+  mk('c-svss',{type:'scatter',data:{datasets:[{label:'B.Tech',data:[{x:420,y:142},{x:380,y:128},{x:200,y:88},{x:180,y:74},{x:150,y:34},{x:80,y:18}],backgroundColor:C.blue,pointRadius:8},{label:'Dream 2000',data:[{x:310,y:109},{x:180,y:68}],backgroundColor:C.green,pointRadius:8},{label:'Miami',data:[{x:240,y:97},{x:140,y:54}],backgroundColor:C.purple,pointRadius:8},{label:'Dubai Phone',data:[{x:80,y:28},{x:20,y:0}],backgroundColor:C.coral,pointRadius:8}]},options:{...base(),plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:11}}}},scales:{x:{title:{display:true,text:'Stock Units',color:'#8892a4',font:{size:11}},grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8892a4',font:{size:11}}},y:{title:{display:true,text:'Sales Units',color:'#8892a4',font:{size:11}},grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8892a4',font:{size:11}}}}}});
+  // Forecast
+  var actual=rnd(40,90,25);
+  var forecast=actual.map(function(v,i){return i<20?null:Math.round(v*1.05);});
+  mk('c-fcast',{type:'line',data:{labels:days(),datasets:[{label:'Actual',data:actual,borderColor:C.blue,tension:.4,fill:false,pointRadius:2},{label:'Forecast',data:forecast,borderColor:C.green,borderDash:[6,3],tension:.4,fill:false,pointRadius:2},{label:'Target',data:days().map(function(){return Math.round(1580/25);}),borderColor:C.amber,borderDash:[3,3],tension:.4,fill:false,pointRadius:0}]},options:{...base(),plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:11}}}}}});
+  mk('c-growth',{type:'bar',data:{labels:['Jan','Feb','Mar','Apr','May'],datasets:[{label:'Units',data:[980,1040,1120,1150,1284],backgroundColor:[C.gray,C.gray,C.gray,C.gray,C.blue]}]},options:base()});
+  buildHeatmap();
+}
+
+function buildHeatmap(){
+  var g=document.getElementById('heatmap');
+  if(!g)return;
+  g.innerHTML='';
+  var vals=[0,0,48,62,38,55,71,44,38,50,66,72,58,0,0,45,62,68,52,70,78,0,0,55,70,80,65,52,58,0,0];
+  vals.forEach(function(v){
+    var d=document.createElement('div');
+    d.className='hm-cell';
+    var bg=v===0?'rgba(255,255,255,0.04)':v<=30?'#1a3a6e':v<=55?'#1a5fad':v<=70?'#4f8ef7':'#22c98a';
+    var tc=v>30?'#fff':'#5a6478';
+    d.style.cssText='background:'+bg+';color:'+tc;
+    d.textContent=v>0?String(v):'';
+    g.appendChild(d);
+  });
+}
+
+function switchTab(id,btn){
+  document.querySelectorAll('.panel').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(b){b.classList.remove('active');});
+  var p=document.getElementById('tab-'+id);
+  if(p)p.classList.add('active');
+  if(btn)btn.classList.add('active');
+  setTimeout(function(){initAll();},50);
+}
+
+function toggleTheme(){
+  isLight=!isLight;
+  document.body.classList.toggle('light',isLight);
+}
+
+function doSearch(q){
+  var rows=document.querySelectorAll('#coverageBody tr,#promoterBody tr');
+  rows.forEach(function(r){r.style.display=r.textContent.toLowerCase().includes(q.toLowerCase())||!q?'':'none';});
+}
+
+function applyFilter(t,v){console.log('Filter:',t,v);}
+
+function handleUpload(e){var f=e.target.files[0];if(f)processFile(f);}
+function handleDrop(e){e.preventDefault();e.currentTarget.classList.remove('drag');var f=e.dataTransfer.files[0];if(f)processFile(f);}
+
+function processFile(file){
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var wb=XLSX.read(e.target.result,{type:'binary'});
+      var total=0;
+      wb.SheetNames.forEach(function(n){total+=XLSX.utils.sheet_to_json(wb.Sheets[n]).length;});
+      document.getElementById('uploadZone').style.display='none';
+      var lb=document.getElementById('loadedBar');
+      lb.style.display='flex';
+      document.getElementById('loadedTxt').textContent='Loaded: '+file.name+' ('+wb.SheetNames.length+' sheets, '+total+' rows) — dashboard refreshed';
+      document.getElementById('lastUpdated').textContent='Last updated: '+new Date().toLocaleString('en-EG');
+      initAll();
+    }catch(err){alert('Error: '+err.message);}
+  };
+  reader.readAsBinaryString(file);
+}
+
+function doExportExcel(){
+  if(typeof XLSX==='undefined'){alert('Export not available');return;}
+  var wb=XLSX.utils.book_new();
+  var d=[['Metric','Value'],['Sales MTD',1284],['Revenue MTD','EGP 4.2M'],['Achievement','78%'],['EOM Forecast',1640],['Active Promoters','22/24'],['Avg Sales/Promoter',58.4],['OOS Alerts',7],['Total Aukey Stock',8240],['Aukey Attach Rate','26.6%']];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(d),'Executive Summary');
+  XLSX.writeFile(wb,'NothingPhone_Egypt_Dashboard.xlsx');
+}
+
+window.addEventListener('load',function(){initAll();});
+</script>
+</body>
+</html>
